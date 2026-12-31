@@ -258,21 +258,12 @@ func (d documentComparison) compareOperations(l, r any) *OperationChanges {
 			oc.ParameterChanges = paramChanges
 		}
 		if !lParamsUntyped.IsEmpty() && rParamsUntyped.IsEmpty() {
-			CreateChange(&changes, PropertyRemoved, v3.ParametersLabel,
-				lParamsUntyped.ValueNode, nil, true, lParamsUntyped.Value,
-				nil)
+			lParams := lParamsUntyped.Value.([]low.ValueReference[*v2.Parameter])
+			createWholeParameterListChanges(&changes, lParams, false, true)
 		}
 		if lParamsUntyped.IsEmpty() && !rParamsUntyped.IsEmpty() {
 			rParams := rParamsUntyped.Value.([]low.ValueReference[*v2.Parameter])
-			breaking := false
-			for i := range rParams {
-				if rParams[i].Value.Required.Value {
-					breaking = true
-				}
-			}
-			CreateChange(&changes, PropertyAdded, v3.ParametersLabel,
-				nil, rParamsUntyped.ValueNode, breaking, nil,
-				rParamsUntyped.Value)
+			createWholeParameterListChanges(&changes, rParams, true, false)
 		}
 
 		// security
@@ -358,26 +349,12 @@ func (d documentComparison) compareOperations(l, r any) *OperationChanges {
 			oc.ParameterChanges = paramChanges
 		}
 		if !lParamsUntyped.IsEmpty() && rParamsUntyped.IsEmpty() {
-			CreateChange(&changes, PropertyRemoved, v3.ParametersLabel,
-				lParamsUntyped.ValueNode, nil, BreakingRemoved(CompOperation, PropParameters), lParamsUntyped.Value,
-				nil)
+			lParams := lParamsUntyped.Value.([]low.ValueReference[*v3.Parameter])
+			createWholeParameterListChanges(&changes, lParams, false, BreakingRemoved(CompOperation, PropParameters))
 		}
 		if lParamsUntyped.IsEmpty() && !rParamsUntyped.IsEmpty() {
 			rParams := rParamsUntyped.Value.([]low.ValueReference[*v3.Parameter])
-			// Check configurable breaking rules first
-			breaking := BreakingAdded(CompOperation, PropParameters)
-			// If config doesn't say breaking, fall back to semantic check (required parameter)
-			if !breaking {
-				for i := range rParams {
-					if rParams[i].Value.Required.Value {
-						breaking = true
-						break
-					}
-				}
-			}
-			CreateChange(&changes, PropertyAdded, v3.ParametersLabel,
-				nil, rParamsUntyped.ValueNode, breaking, nil,
-				rParamsUntyped.Value)
+			createWholeParameterListChanges(&changes, rParams, true, BreakingAdded(CompOperation, PropParameters))
 		}
 
 		// security

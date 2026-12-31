@@ -381,6 +381,20 @@ func checkParameterExample(expLeft, expRight low.NodeReference[*yaml.Node], chan
 		expLeft.Value, expRight.Value)
 }
 
+// createWholeParameterListChanges reports each parameter when an entire
+// parameter list is added or removed, matching partial-list changes.
+func createWholeParameterListChanges[T low.SharedParameters](changes *[]*Change, params []low.ValueReference[T], added, breaking bool) {
+	for i := range params {
+		p := params[i].Value
+		name := p.GetName().ValueNode
+		if added {
+			CreateChange(changes, ObjectAdded, v3.ParametersLabel, nil, name, breaking || p.GetRequired().Value, nil, p)
+		} else {
+			CreateChange(changes, ObjectRemoved, v3.ParametersLabel, name, nil, breaking, p, nil)
+		}
+	}
+}
+
 // Preserve a change of location as an edit for unique names. When the same
 // name occurs in multiple locations, pair each parameter by (in, name) on
 // both sides, including when one of the locations is added or removed.
